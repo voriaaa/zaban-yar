@@ -182,3 +182,23 @@ class ExportTest : ScreenshotTest() {
         }
     }
 }
+
+class MiscScreensTest : ScreenshotTest() {
+    @org.junit.Test fun about() {
+        requireScreenshots()
+        show(dark = true) { com.zabanyar.app.ui.about.AboutScreen({}) }
+        snap("about", 7000)
+    }
+
+    @org.junit.Test fun settings() {
+        requireScreenshots()
+        show { com.zabanyar.app.ui.settings.SettingsScreen({}) }
+        snap("settings", 1500)
+    }
+
+    @org.junit.Test fun splash() {
+        requireScreenshots()
+        show { com.zabanyar.app.ui.splash.SplashScreen({}) }
+        snap("splash", 1400)
+    }
+}
