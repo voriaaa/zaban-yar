@@ -42,7 +42,7 @@ fun AnimatedCounter(
     var previous by remember { mutableIntStateOf(value) }
     val increasing = value >= previous
     SideEffect { previous = value }
-    val text = if (signed) value.signedFa(isolate = false) else value.fa()
+    val text = if (signed || value < 0) value.signedFa(isolate = false) else value.fa()
     // ارقام از چپ به راست چیده می‌شوند (حتی در RTL) تا ترتیب عدد درست بماند
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(modifier) {

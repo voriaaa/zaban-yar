@@ -22,8 +22,9 @@ fun String.toLatinDigits(): String = buildString(length) {
     )
 }
 
-fun Int.fa(): String = toString().toFaDigits()
-fun Long.fa(): String = toString().toFaDigits()
+/** عدد با ارقام فارسی؛ عدد منفی در بخش LTR جدا می‌شود تا علامت منفی سمت چپ بماند. */
+fun Int.fa(): String = if (this < 0) "\u2066−${abs(this).toString().toFaDigits()}\u2069" else toString().toFaDigits()
+fun Long.fa(): String = if (this < 0) "\u2066−${abs(this).toString().toFaDigits()}\u2069" else toString().toFaDigits()
 
 /**
  * عدد با علامت: «+۱۰» یا «−۵».
@@ -43,7 +44,8 @@ fun Int.signedFa(isolate: Boolean = true): String {
 fun Float.fa1(): String {
     val r = (this * 10).roundToInt() / 10f
     val s = if (r == r.toInt().toFloat()) r.toInt().toString() else "%.1f".format(java.util.Locale.US, r)
-    return s.replace('.', '٫').replace("-", "−").toFaDigits()
+    val out = s.replace('.', '٫').replace("-", "−").toFaDigits()
+    return if (r < 0) "\u2066$out\u2069" else out
 }
 
 fun Float.percentFa(): String = "٪${roundToInt().fa()}"
