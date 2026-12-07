@@ -65,8 +65,8 @@ class ReportCalculatorTest {
     @Test fun persianHelpers() {
         assertEquals("۱۲۳", "123".toFaDigits())
         assertEquals("45", "۴۵".toLatinDigits())
-        assertEquals("+۱۰", 10.signedFa())
-        assertEquals("−۵", (-5).signedFa())
+        assertEquals("+۱۰", 10.signedFa(isolate = false))
+        assertEquals("−۵", (-5).signedFa(isolate = false))
         assertEquals(Jalali.Date(1405, 9, 16), Jalali.fromGregorian(2026, 12, 7))
         assertEquals(Jalali.Date(1403, 1, 1), Jalali.fromGregorian(2024, 3, 20))
     }

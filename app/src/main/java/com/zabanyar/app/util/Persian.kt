@@ -25,11 +25,18 @@ fun String.toLatinDigits(): String = buildString(length) {
 fun Int.fa(): String = toString().toFaDigits()
 fun Long.fa(): String = toString().toFaDigits()
 
-/** عدد با علامت: «+۱۰» یا «−۵». */
-fun Int.signedFa(): String = when {
-    this > 0 -> "+${fa()}"
-    this < 0 -> "−${abs(this).fa()}"
-    else -> "۰"
+/**
+ * عدد با علامت: «+۱۰» یا «−۵».
+ * با [isolate] متن داخل یک بخش LTR جداشده (LRI…PDI) قرار می‌گیرد تا در متن راست‌چین
+ * علامت سمت چپ عدد بماند.
+ */
+fun Int.signedFa(isolate: Boolean = true): String {
+    val s = when {
+        this > 0 -> "+${fa()}"
+        this < 0 -> "−${abs(this).fa()}"
+        else -> "۰"
+    }
+    return if (isolate && this != 0) "\u2066$s\u2069" else s
 }
 
 /** عدد اعشاری با حداکثر یک رقم اعشار و ممیز فارسی. */

@@ -52,6 +52,19 @@ android {
         compose = true
         buildConfig = true
     }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all { test ->
+                // مخزن دلخواه برای دانلود android-all توسط Robolectric (اختیاری)
+                (project.findProperty("robolectricRepo") as String?)?.let {
+                    test.systemProperty("robolectric.dependency.repo.url", it)
+                }
+                // اسکرین‌شات‌ها فقط وقتی ساخته می‌شوند که این ویژگی تنظیم شده باشد
+                (project.findProperty("screenshotDir") as String?)?.let { test.systemProperty("screenshotDir", it) }
+            }
+        }
+    }
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
@@ -89,4 +102,9 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.junit)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.ui.test.junit4)
+    debugImplementation(libs.androidx.ui.test.manifest)
 }
