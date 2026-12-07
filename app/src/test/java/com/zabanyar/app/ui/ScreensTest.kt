@@ -6,6 +6,7 @@ import com.zabanyar.app.ui.home.HomeScreen
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.first
 import org.junit.Test
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.ViewModelStore
@@ -25,9 +26,10 @@ class ScreensTest : ScreenshotTest() {
 
     private fun seedAll(openLast: Boolean = true): Seed = runBlocking {
         val repo = app.container.repository
-        val id = repo.createClass("Evolve 5C", "شنبه و دوشنبه · ساعت ۱۷", 0)
-        repo.createClass("Top Notch 2A", "یکشنبه و سه‌شنبه", 2)
-        repo.createClass("IELTS Prep", "آمادگی آزمون", 3)
+        fun slot(d: Int, h: Int, m: Int, len: Int) = com.zabanyar.app.data.db.ScheduleSlotEntity(classId = 0, dayOfWeek = d, startMinute = h * 60 + m, durationMinutes = len)
+        val id = repo.createClass("Evolve 5C", "سطح متوسط", 0, 16, listOf(slot(0, 17, 0, 90), slot(2, 17, 0, 90)))
+        repo.createClass("Top Notch 2A", "نوجوانان", 2, 12, listOf(slot(1, 18, 30, 90), slot(3, 18, 30, 90)))
+        repo.createClass("IELTS Prep", "آمادگی آزمون", 3, 20, listOf(slot(2, 19, 0, 120), slot(4, 10, 0, 120), slot(5, 9, 0, 90)))
         val names = listOf("سارا احمدی", "Ali Rezaei", "مهسا کریمی", "امیرحسین نوری", "نگار موسوی")
         val ids = names.map { repo.addStudent(id, it, "") }
         val pattern = listOf(
@@ -46,6 +48,9 @@ class ScreensTest : ScreenshotTest() {
             if (round < 5 || !openLast) repo.endSession(s)
         }
         val term = app.container.database.termDao().active(id)!!.id
+        repo.setLecture(term, ids[0], com.zabanyar.app.data.db.LectureGrade.A_PLUS, "My favourite city")
+        repo.setLecture(term, ids[1], com.zabanyar.app.data.db.LectureGrade.B, "Football")
+        repo.setLecture(term, ids[3], com.zabanyar.app.data.db.LectureGrade.A_MINUS, "Climate change")
         Seed(id, term, last, ids[3])
     }
 
@@ -53,13 +58,13 @@ class ScreensTest : ScreenshotTest() {
 
     @Test fun home() {
         requireScreenshots(); seed()
-        show { HomeScreen({}, {}, {}, {}) }
+        show { HomeScreen({}, {}, {}, {}, {}) }
         snap("home")
     }
 
     @Test fun homeDark() {
         requireScreenshots(); seed()
-        show(dark = true) { HomeScreen({}, {}, {}, {}) }
+        show(dark = true) { HomeScreen({}, {}, {}, {}, {}) }
         snap("home_dark")
     }
 
@@ -97,6 +102,43 @@ class ScreensTest : ScreenshotTest() {
         requireScreenshots(); val s = seedAll()
         show { WithArgs("studentId" to s.student) { com.zabanyar.app.ui.student.StudentScreen({}) } }
         snap("student", 3000)
+    }
+
+    @Test fun schedule() {
+        requireScreenshots(); seed()
+        show { com.zabanyar.app.ui.schedule.ScheduleScreen({}, {}) }
+        snap("schedule", 3000)
+    }
+
+    @Test fun scheduleDark() {
+        requireScreenshots(); seed()
+        show(dark = true) { com.zabanyar.app.ui.schedule.ScheduleScreen({}, {}) }
+        snap("schedule_dark", 3000)
+    }
+
+    @Test fun classForm() {
+        requireScreenshots()
+        val slots = listOf(
+            com.zabanyar.app.data.db.ScheduleSlotEntity(classId = 1, dayOfWeek = 0, startMinute = 1020, durationMinutes = 90),
+            com.zabanyar.app.data.db.ScheduleSlotEntity(classId = 1, dayOfWeek = 2, startMinute = 1020, durationMinutes = 90),
+        )
+        val other = listOf(com.zabanyar.app.ui.classroom.OtherSlot("IELTS Prep", com.zabanyar.app.data.db.ScheduleSlotEntity(classId = 2, dayOfWeek = 2, startMinute = 1080, durationMinutes = 120)))
+        show {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) { com.zabanyar.app.ui.classroom.ClassFormPanel(
+                "ویرایش کلاس", "ذخیره", com.zabanyar.app.ui.classroom.ClassForm("Evolve 5C", "سطح متوسط", 0, 16, slots), 90, other, {}, {},
+            ) }
+        }
+        snap("class_form", 1500)
+    }
+
+    @Test fun lectureDialog() {
+        requireScreenshots()
+        show {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) { com.zabanyar.app.ui.classroom.LecturePanel(
+                "سارا احمدی", com.zabanyar.app.data.db.LectureEntity(1, 1, com.zabanyar.app.data.db.LectureGrade.A_PLUS, "My favourite city"), { _, _ -> }, {}, {},
+            ) }
+        }
+        snap("lecture", 1500)
     }
 
     @Test fun terms() {
@@ -148,11 +190,17 @@ class TimerScreensTest : ScreenshotTest() {
 class ExportTest : ScreenshotTest() {
     @org.junit.Test fun exports() {
         requireScreenshots()
-        val out = java.io.File(System.getProperty("screenshotDir")!!)
+        val out = java.io.File(System.getProperty("screenshotDir")!!).apply { mkdirs() }
         val repo = app.container.repository
         val (termId, sessionId) = kotlinx.coroutines.runBlocking {
-            val id = repo.createClass("Evolve 5C", "", 0)
+            val id = repo.createClass(
+                "Evolve 5C", "", 0, 16,
+                listOf(com.zabanyar.app.data.db.ScheduleSlotEntity(classId = 0, dayOfWeek = 0, startMinute = 1020, durationMinutes = 90)),
+            )
             val ids = listOf("سارا احمدی", "Ali Rezaei", "مهسا کریمی", "امیرحسین نوری", "نگار موسوی").map { repo.addStudent(id, it, "") }
+            val tId = app.container.database.termDao().active(id)!!.id
+            repo.setLecture(tId, ids[0], com.zabanyar.app.data.db.LectureGrade.A_PLUS, "My favourite city")
+            repo.setLecture(tId, ids[3], com.zabanyar.app.data.db.LectureGrade.B_MINUS, "")
             var last = 0L
             repeat(5) { round ->
                 val s = repo.startSession(id); last = s
@@ -179,6 +227,11 @@ class ExportTest : ScreenshotTest() {
             val res = app.container.backup.importJson(json)
             org.junit.Assert.assertEquals(1, res.classes)
             org.junit.Assert.assertEquals(5, res.sessions)
+            // داده‌های نسخه‌ی ۲ هم بازیابی می‌شوند
+            org.junit.Assert.assertEquals(json, app.container.backup.exportJson().replace(Regex("\"exportedAt\": \\d+"), Regex("\"exportedAt\": \\d+").find(json)!!.value))
+            org.junit.Assert.assertEquals(2, app.container.database.lectureDao().all().size)
+            org.junit.Assert.assertEquals(16, app.container.database.classDao().all().single().plannedSessions)
+            org.junit.Assert.assertEquals(1, app.container.database.scheduleDao().all().size)
         }
     }
 }

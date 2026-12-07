@@ -87,17 +87,17 @@ class ReportExporter(private val context: Context, private val repo: ClassroomRe
     }
 
     private fun termWorkbook(r: TermReport) = XlsxWriter().apply {
-        val sum = sheet("خلاصه ترم", listOf(7.0, 26.0, 10.0, 10.0, 10.0, 12.0, 9.0, 9.0, 9.0, 12.0, 14.0))
-        sum.row(Text("گزارش پایان ${r.term.name} — ${r.className}", Style.TITLE)); sum.mergeLastRow(10)
+        val sum = sheet("خلاصه ترم", listOf(7.0, 26.0, 10.0, 10.0, 10.0, 12.0, 9.0, 9.0, 9.0, 12.0, 14.0, 10.0, 26.0))
+        sum.row(Text("گزارش پایان ${r.term.name} — ${r.className}", Style.TITLE)); sum.mergeLastRow(12)
         sum.row(
             Text(
                 "از ${Jalali.format(r.term.startedAt)}${r.term.endedAt?.let { " تا " + Jalali.format(it) } ?: " (ترم جاری)"} · ${r.sessions.size.fa()} جلسه",
                 Style.SUBTITLE,
             )
-        ); sum.mergeLastRow(10)
+        ); sum.mergeLastRow(12)
         sum.row(Empty)
         sum.row(
-            listOf("رتبه", "نام شاگرد", "مثبت", "منفی", "خالص", "میانگین جلسه", "حاضر", "تأخیر", "غایب", "درصد حضور", "روند (شیب)")
+            listOf("رتبه", "نام شاگرد", "مثبت", "منفی", "خالص", "میانگین جلسه", "حاضر", "تأخیر", "غایب", "درصد حضور", "روند (شیب)", "نمره‌ی لکچر", "موضوع لکچر")
                 .map { Text(it, Style.HEADER) }
         )
         r.rows.forEach { row ->
@@ -109,12 +109,17 @@ class ReportExporter(private val context: Context, private val repo: ClassroomRe
                 Num(row.attendance.present), Num(row.attendance.late), Num(row.attendance.absent),
                 Num(row.attendance.percent.roundToInt()),
                 Num(round1(row.slope), Style.DECIMAL),
+                Text(row.lecture?.grade?.label ?: "—", Style.CENTER),
+                Text(row.lecture?.topic.orEmpty()),
             )
         }
         sum.row(Empty)
         sum.row(Empty, Text("مجموع امتیاز کلاس", Style.BOLD), Num(r.totalNet))
         sum.row(Empty, Text("میانگین هر شاگرد", Style.BOLD), Num(round1(r.classAverage), Style.DECIMAL))
         sum.row(Empty, Text("میانگین حضور (٪)", Style.BOLD), Num(r.averageAttendance.roundToInt()))
+        if (r.plannedSessions > 0) sum.row(Empty, Text("جلسات برگزارشده", Style.BOLD), Text("${r.sessions.size.fa()} از ${r.plannedSessions.fa()}"))
+        sum.row(Empty, Text("لکچرهای ارائه‌شده", Style.BOLD), Text("${r.lectureCount.fa()} از ${r.rows.size.fa()}"))
+        r.averageLectureGrade?.let { sum.row(Empty, Text("میانگین نمره‌ی لکچر", Style.BOLD), Text(it.label, Style.CENTER)) }
         r.first?.let { sum.row(Empty, Text("نفر اول", Style.BOLD), Text("${it.student.name} (${it.totals.net})")) }
         r.mostImproved?.let { sum.row(Empty, Text("بیشترین پیشرفت", Style.BOLD), Text("${it.student.name} (شیب ${round1(it.slope)})")) }
 

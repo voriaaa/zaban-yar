@@ -1,5 +1,13 @@
 package com.zabanyar.app.ui.reports
 
+import androidx.compose.material.icons.rounded.CoPresent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.rounded.HourglassBottom
+import com.zabanyar.app.ui.classroom.GradeText
+import com.zabanyar.app.ui.classroom.color
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
@@ -109,7 +117,10 @@ fun TermReportScreen(onBack: () -> Unit, onOpenStudent: (Long) -> Unit) {
         }
         item(key = "tiles1") {
             TileRow {
-                StatTile("جلسه", r.sessions.size.fa(), Icons.AutoMirrored.Rounded.EventNote, Indigo600, Modifier.weight(1f))
+                StatTile(
+                    if (r.plannedSessions > 0) "جلسه از ${r.plannedSessions.fa()}" else "جلسه",
+                    r.sessions.size.fa(), Icons.AutoMirrored.Rounded.EventNote, Indigo600, Modifier.weight(1f),
+                )
                 StatTile("مجموع امتیاز", r.totalNet.signedFa(), Icons.Rounded.Functions, Violet600, Modifier.weight(1f))
             }
         }
@@ -117,6 +128,19 @@ fun TermReportScreen(onBack: () -> Unit, onOpenStudent: (Long) -> Unit) {
             TileRow {
                 StatTile("میانگین هر شاگرد", r.classAverage.fa1(), Icons.Rounded.Person, PositiveGreen, Modifier.weight(1f))
                 StatTile("میانگین حضور", r.averageAttendance.percentFa(), Icons.Rounded.HowToReg, LateAmber, Modifier.weight(1f))
+            }
+        }
+        item(key = "tiles3") {
+            TileRow {
+                StatTile(
+                    "لکچر ارائه‌شده", "${r.lectureCount.fa()} از ${r.rows.size.fa()}",
+                    Icons.Rounded.CoPresent, Color(0xFF6366F1), Modifier.weight(1f),
+                )
+                StatTile(
+                    r.remainingSessions?.let { if (it > 0) "جلسه تا پایان ترم" else "ترم کامل شد" } ?: "میانگین نمره‌ی لکچر",
+                    r.remainingSessions?.let { if (it > 0) it.fa() else "🎉" } ?: (r.averageLectureGrade?.let { "\u2066${it.label}\u2069" } ?: "—"),
+                    Icons.Rounded.HourglassBottom, Violet600, Modifier.weight(1f),
+                )
             }
         }
         r.first?.let { f ->
@@ -147,6 +171,10 @@ fun TermReportScreen(onBack: () -> Unit, onOpenStudent: (Long) -> Unit) {
         if (r.sessions.size >= 2) {
             item(key = "chartTitle") { SectionTitle("روند کلاس (میانگین امتیاز در هر جلسه)") }
             item(key = "chart") { ClassTrend(r) }
+        }
+        if (r.rows.isNotEmpty()) {
+            item(key = "lectureTitle") { SectionTitle("لکچرها") }
+            item(key = "lectures") { LectureSummary(r, Modifier.padding(horizontal = 16.dp)) }
         }
         item(key = "rowsTitle") { SectionTitle("کارنامه‌ی شاگردان") }
         itemsIndexed(r.rows, key = { _, row -> row.student.id }) { i, row ->
@@ -183,6 +211,11 @@ private fun TermRowCard(row: TermRow, modifier: Modifier, onOpen: () -> Unit) {
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            row.lecture?.let {
+                Box(Modifier.padding(end = 8.dp).clip(RoundedCornerShape(10.dp)).background(it.grade.color().copy(alpha = 0.14f)).padding(horizontal = 8.dp, vertical = 2.dp)) {
+                    GradeText(it.grade, it.grade.color())
+                }
+            }
             Text(row.totals.net.signedFa(), style = MaterialTheme.typography.titleLarge, color = netColor(row.totals.net))
             Icon(Icons.Rounded.ExpandMore, null, Modifier.rotate(arrow), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -212,6 +245,49 @@ private fun TermRowCard(row: TermRow, modifier: Modifier, onOpen: () -> Unit) {
                     IconButton(onClick = onOpen) { Icon(Icons.Rounded.Person, "پرونده‌ی شاگرد", tint = MaterialTheme.colorScheme.primary) }
                 }
             }
+        }
+    }
+}
+
+/** خلاصه‌ی لکچرهای ترم: نمره‌ی هر شاگرد و کسانی که هنوز ارائه نداده‌اند. */
+@Composable
+private fun LectureSummary(r: TermReport, modifier: Modifier) {
+    val presented = r.rows.filter { it.lecture != null }.sortedByDescending { it.lecture!!.grade.points }
+    val pending = r.rows.filter { it.lecture == null }
+    GlassCard(modifier.fillMaxWidth(), contentPadding = 14.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("${r.lectureCount.fa()} از ${r.rows.size.fa()} شاگرد ارائه داده‌اند", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            r.averageLectureGrade?.let {
+                Text("میانگین ", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                GradeText(it, it.color())
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        AnimatedBar(if (r.rows.isEmpty()) 0f else r.lectureCount / r.rows.size.toFloat(), Color(0xFF6366F1), Modifier.fillMaxWidth())
+        presented.forEach { row ->
+            val l = row.lecture!!
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(l.grade.color().copy(alpha = 0.15f)),
+                    contentAlignment = Alignment.Center,
+                ) { GradeText(l.grade, l.grade.color(), MaterialTheme.typography.titleMedium) }
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(row.student.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        (if (l.topic.isBlank()) "بدون موضوع" else "\u2068${l.topic}\u2069") + " · " + Jalali.format(l.presentedAt),
+                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+        if (pending.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "هنوز ارائه نداده‌اند: " + pending.joinToString("، ") { it.student.name },
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

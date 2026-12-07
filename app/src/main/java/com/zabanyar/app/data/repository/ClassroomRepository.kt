@@ -5,6 +5,9 @@ import com.zabanyar.app.data.db.AppDatabase
 import com.zabanyar.app.data.db.AttendanceEntity
 import com.zabanyar.app.data.db.AttendanceStatus
 import com.zabanyar.app.data.db.ClassEntity
+import com.zabanyar.app.data.db.LectureEntity
+import com.zabanyar.app.data.db.LectureGrade
+import com.zabanyar.app.data.db.ScheduleSlotEntity
 import com.zabanyar.app.data.db.ScoreEntryEntity
 import com.zabanyar.app.data.db.SessionEntity
 import com.zabanyar.app.data.db.StudentEntity
@@ -32,6 +35,8 @@ class ClassroomRepository(private val db: AppDatabase) {
     private val sessionDao = db.sessionDao()
     private val scoreDao = db.scoreDao()
     private val attendanceDao = db.attendanceDao()
+    private val scheduleDao = db.scheduleDao()
+    private val lectureDao = db.lectureDao()
 
     // ───────────── کلاس‌ها ─────────────
     fun observeClassSummaries() = classDao.observeSummaries()
@@ -39,14 +44,46 @@ class ClassroomRepository(private val db: AppDatabase) {
     fun observeStudentCount() = studentDao.observeCount()
     fun observeSessionCount() = sessionDao.observeCount()
 
-    /** ساخت کلاس جدید به همراه «ترم ۱». */
-    suspend fun createClass(name: String, description: String, colorIndex: Int): Long = db.withTransaction {
-        val id = classDao.insert(ClassEntity(name = name.trim(), description = description.trim(), colorIndex = colorIndex))
+    /**
+     * ساخت کلاس جدید به همراه «ترم ۱» و برنامه‌ی هفتگی.
+     * @param slots نوبت‌های هفتگی (classId آن‌ها نادیده گرفته می‌شود).
+     */
+    suspend fun createClass(
+        name: String,
+        description: String,
+        colorIndex: Int,
+        plannedSessions: Int = 0,
+        slots: List<ScheduleSlotEntity> = emptyList(),
+    ): Long = db.withTransaction {
+        val id = classDao.insert(
+            ClassEntity(name = name.trim(), description = description.trim(), colorIndex = colorIndex, plannedSessions = plannedSessions.coerceAtLeast(0))
+        )
         termDao.insert(TermEntity(classId = id, name = "ترم ${"1".toFaDigits()}"))
+        scheduleDao.insertAll(slots.map { it.copy(id = 0, classId = id) })
         id
     }
 
     suspend fun updateClass(entity: ClassEntity) = classDao.update(entity.copy(name = entity.name.trim()))
+
+    /** ویرایش کلاس و جایگزینی کامل برنامه‌ی هفتگی آن. */
+    suspend fun updateClass(entity: ClassEntity, slots: List<ScheduleSlotEntity>) = db.withTransaction {
+        classDao.update(entity.copy(name = entity.name.trim(), description = entity.description.trim(), plannedSessions = entity.plannedSessions.coerceAtLeast(0)))
+        scheduleDao.deleteByClass(entity.id)
+        scheduleDao.insertAll(slots.map { it.copy(id = 0, classId = entity.id) })
+    }
+
+    // ───────────── برنامه‌ی هفتگی ─────────────
+    fun observeSchedule() = scheduleDao.observeAll()
+    fun observeClassSchedule(classId: Long) = scheduleDao.observeByClass(classId)
+
+    // ───────────── لکچر ─────────────
+    fun observeTermLectures(termId: Long) = lectureDao.observeByTerm(termId)
+    fun observeStudentLectures(studentId: Long) = lectureDao.observeByStudent(studentId)
+
+    suspend fun setLecture(termId: Long, studentId: Long, grade: LectureGrade, topic: String, presentedAt: Long = System.currentTimeMillis()) =
+        lectureDao.upsert(LectureEntity(termId, studentId, grade, topic.trim(), presentedAt))
+
+    suspend fun deleteLecture(termId: Long, studentId: Long) = lectureDao.delete(termId, studentId)
     suspend fun deleteClass(id: Long) { classDao.get(id)?.let { classDao.delete(it) } }
 
     // ───────────── شاگردان ─────────────
@@ -164,7 +201,7 @@ class ClassroomRepository(private val db: AppDatabase) {
     fun observeTermReport(termId: Long): Flow<TermReport> =
         termDao.observe(termId).flatMapLatest { term ->
             if (term == null) return@flatMapLatest flowOf()
-            combine(
+            val core = combine(
                 classDao.observe(term.classId),
                 sessionDao.observeByTerm(term.id),
                 studentDao.observeByClass(term.classId),
@@ -172,6 +209,11 @@ class ClassroomRepository(private val db: AppDatabase) {
                 attendanceDao.observeByTerm(term.id),
             ) { cls, sessions, students, scores, att ->
                 ReportCalculator.termReport(cls?.name.orEmpty(), term, sessions, students, scores, att)
+                    .copy(plannedSessions = cls?.plannedSessions ?: 0)
+            }
+            combine(core, lectureDao.observeByTerm(term.id)) { report, lectures ->
+                val byStudent = lectures.associateBy { it.studentId }
+                report.copy(rows = report.rows.map { it.copy(lecture = byStudent[it.student.id]) })
             }
         }
 }

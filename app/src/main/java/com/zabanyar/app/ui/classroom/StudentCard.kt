@@ -92,6 +92,7 @@ fun StudentCard(
     onPositive: () -> Unit,
     onNegative: () -> Unit,
     onAttendance: ((AttendanceStatus) -> Unit)?,
+    onLecture: () -> Unit,
     onOpen: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
@@ -124,6 +125,8 @@ fun StudentCard(
                     ScorePill(totals.positive.signedFa(), PositiveGreen)
                     ScorePill(totals.negative.signedFa(), NegativeRose)
                 }
+                Spacer(Modifier.height(6.dp))
+                LectureBadge(item.lecture, onClick = onLecture)
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 val c by animateColorAsState(netColor(totals.net), tween(400), label = "net")

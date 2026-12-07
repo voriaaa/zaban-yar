@@ -19,6 +19,7 @@ import com.zabanyar.app.ui.about.AboutScreen
 import com.zabanyar.app.ui.classroom.ClassScreen
 import com.zabanyar.app.ui.home.HomeScreen
 import com.zabanyar.app.ui.reports.SessionReportScreen
+import com.zabanyar.app.ui.schedule.ScheduleScreen
 import com.zabanyar.app.ui.reports.TermReportScreen
 import com.zabanyar.app.ui.sessions.TermsScreen
 import com.zabanyar.app.ui.settings.SettingsScreen
@@ -66,7 +67,11 @@ fun AppNavHost(startOnTimers: Boolean = false, openTimerRequests: Flow<Unit> = e
                 onOpenSettings = { nav.navigate(Routes.SETTINGS) },
                 onOpenAbout = { nav.navigate(Routes.ABOUT) },
                 onOpenTimers = { nav.navigate(Routes.TIMERS) },
+                onOpenSchedule = { nav.navigate(Routes.SCHEDULE) },
             )
+        }
+        composable(Routes.SCHEDULE) {
+            ScheduleScreen(onBack = back, onOpenClass = { nav.navigate(Routes.classRoute(it)) })
         }
         composable(Routes.CLASS, listOf(navArgument("classId") { type = NavType.LongType })) {
             ClassScreen(

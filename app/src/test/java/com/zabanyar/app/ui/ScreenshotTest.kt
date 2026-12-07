@@ -34,8 +34,8 @@ abstract class ScreenshotTest {
 
     protected fun requireScreenshots() = assumeTrue("screenshotDir not set", dir != null)
 
-    protected fun show(dark: Boolean = false, content: @Composable () -> Unit) {
-        compose.mainClock.autoAdvance = false
+    protected fun show(dark: Boolean = false, autoAdvance: Boolean = false, content: @Composable () -> Unit) {
+        compose.mainClock.autoAdvance = autoAdvance
         compose.setContent {
             ZabanYarTheme(themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT) {
                 AnimatedBackground(Modifier.fillMaxSize()) { content() }

@@ -30,7 +30,11 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.HourglassBottom
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.Delete
@@ -63,12 +67,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zabanyar.app.data.db.ClassSummary
+import com.zabanyar.app.data.db.ScheduleSlotEntity
+import com.zabanyar.app.ui.classroom.ClassForm
+import com.zabanyar.app.ui.classroom.ClassFormDialog
+import com.zabanyar.app.ui.theme.GoldDeep
+import com.zabanyar.app.util.scheduleSummary
 import com.zabanyar.app.ui.components.AnimatedCounter
 import com.zabanyar.app.ui.components.AppLogo
 import com.zabanyar.app.ui.components.Chip
 import com.zabanyar.app.ui.components.ConfirmDialog
 import com.zabanyar.app.ui.components.EmptyState
-import com.zabanyar.app.ui.components.FormDialog
 import com.zabanyar.app.ui.components.GlassCard
 import com.zabanyar.app.ui.components.GradientButton
 import com.zabanyar.app.ui.components.GradientHeader
@@ -91,8 +99,9 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit,
     onOpenTimers: () -> Unit,
+    onOpenSchedule: () -> Unit,
 ) {
-    val vm = appViewModel { c, _ -> HomeViewModel(c.repository) }
+    val vm = appViewModel { c, _ -> HomeViewModel(c.repository, c.settings) }
     val state by vm.state.collectAsStateWithLifecycle()
     var showCreate by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<ClassSummary?>(null) }
@@ -106,7 +115,10 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = "header") {
-                HomeHeader(state, onOpenSettings, onOpenAbout, onOpenTimers)
+                HomeHeader(state, onOpenSettings, onOpenAbout, onOpenTimers, onOpenSchedule)
+            }
+            if (state.classes.isNotEmpty()) item(key = "today") {
+                TodayCard(state, Modifier.padding(horizontal = 16.dp), onOpenSchedule, onOpenClass)
             }
             item(key = "title") {
                 SectionTitle("کلاس‌های من", Modifier.padding(top = 4.dp)) {
@@ -123,7 +135,7 @@ fun HomeScreen(
             }
             itemsIndexed(state.classes, key = { _, c -> c.id }) { i, c ->
                 ClassCard(
-                    c,
+                    c, state.slotsOf(c.id),
                     Modifier.padding(horizontal = 16.dp).staggered(stagger, c.id, i).animateItem(),
                     onClick = { onOpenClass(c.id) },
                     onEdit = { editing = c },
@@ -139,15 +151,16 @@ fun HomeScreen(
         }
     }
 
-    if (showCreate) FormDialog(
-        "کلاس جدید", "نام کلاس (مثلاً Evolve 5C)", label2 = "توضیحات (اختیاری)",
-        initialColor = state.classes.size % 6, confirmText = "ساخت",
-        onSubmit = { n, d, col -> vm.createClass(n, d, col) }, onDismiss = { showCreate = false },
+    if (showCreate) ClassFormDialog(
+        "کلاس جدید", "ساخت", ClassForm(colorIndex = state.classes.size % 6), state.defaultDuration,
+        state.otherSlots(null), onSubmit = vm::createClass, onDismiss = { showCreate = false },
     )
     editing?.let { c ->
-        FormDialog(
-            "ویرایش کلاس", "نام کلاس", c.name, "توضیحات", c.description, c.colorIndex,
-            onSubmit = { n, d, col -> vm.updateClass(c, n, d, col) }, onDismiss = { editing = null },
+        ClassFormDialog(
+            "ویرایش کلاس", "ذخیره",
+            ClassForm(c.name, c.description, c.colorIndex, c.plannedSessions, state.slotsOf(c.id)),
+            state.defaultDuration, state.otherSlots(c.id),
+            onSubmit = { vm.updateClass(c, it) }, onDismiss = { editing = null },
         )
     }
     deleting?.let { c ->
@@ -161,8 +174,9 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HomeHeader(state: HomeUiState, onSettings: () -> Unit, onAbout: () -> Unit, onTimers: () -> Unit) {
+private fun HomeHeader(state: HomeUiState, onSettings: () -> Unit, onAbout: () -> Unit, onTimers: () -> Unit, onSchedule: () -> Unit) {
     val now = remember { System.currentTimeMillis() }
+    val greeting = remember { Greetings.forDate() }
     GradientHeader(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 22.dp)) {
             Row(
@@ -175,18 +189,19 @@ private fun HomeHeader(state: HomeUiState, onSettings: () -> Unit, onAbout: () -
                     Text("زبان‌یار", style = MaterialTheme.typography.titleLarge, color = Color.White)
                     Text("${Jalali.weekday(now)}، ${Jalali.format(now)}", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.75f))
                 }
+                HeaderIconButton(Icons.Rounded.CalendarMonth, "برنامه‌ی هفتگی", onSchedule)
                 HeaderIconButton(Icons.Rounded.Timer, "تایمرها", onTimers)
                 HeaderIconButton(Icons.Rounded.Favorite, "درباره", onAbout)
                 HeaderIconButton(Icons.Rounded.Settings, "تنظیمات", onSettings)
             }
             Spacer(Modifier.height(18.dp))
             Text(
-                "سلام استاد بخشعلی،",
+                "استاد بخشعلی،",
                 style = MaterialTheme.typography.headlineSmall, color = Color.White,
                 modifier = Modifier.padding(horizontal = 20.dp),
             )
             Text(
-                "امروز هم کلاس‌هایتان را پرانرژی‌تر از همیشه کنید ✨",
+                greeting,
                 style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.8f),
                 modifier = Modifier.padding(horizontal = 20.dp),
             )
@@ -203,7 +218,7 @@ private fun HomeHeader(state: HomeUiState, onSettings: () -> Unit, onAbout: () -
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
-private fun ClassCard(c: ClassSummary, modifier: Modifier, onClick: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun ClassCard(c: ClassSummary, slots: List<ScheduleSlotEntity>, modifier: Modifier, onClick: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     val haptics = rememberHaptics()
     val (a, b) = classColors(c.colorIndex)
@@ -223,10 +238,21 @@ private fun ClassCard(c: ClassSummary, modifier: Modifier, onClick: () -> Unit, 
                 if (c.description.isNotBlank()) {
                     Text(c.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+                if (slots.isNotEmpty()) {
+                    Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.AccessTime, null, tint = a, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(scheduleSummary(slots), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
                 Spacer(Modifier.height(6.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Chip("${c.studentCount.fa()} شاگرد", a, icon = Icons.Rounded.Groups)
                     Chip("${c.sessionCount.fa()} جلسه", b, icon = Icons.AutoMirrored.Rounded.EventNote)
+                    c.remainingSessions?.let { left ->
+                        if (left > 0) Chip("${left.fa()} جلسه مانده", GoldDeep, icon = Icons.Rounded.HourglassBottom)
+                        else Chip("پایان ترم", PositiveGreen, icon = Icons.Rounded.Flag)
+                    }
                     if (c.hasOpenSession) LiveBadge()
                 }
             }
