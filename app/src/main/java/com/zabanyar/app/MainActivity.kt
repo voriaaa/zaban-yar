@@ -14,6 +14,7 @@ import com.zabanyar.app.ui.navigation.AppNavHost
 import com.zabanyar.app.ui.theme.ZabanYarTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.flow.MutableSharedFlow
 
 class MainActivity : ComponentActivity() {
 
@@ -26,15 +27,19 @@ class MainActivity : ComponentActivity() {
             val settings by appContainer.settings.settings.collectAsStateWithLifecycle(AppSettings())
             ZabanYarTheme(themeMode = settings.themeMode, hapticsEnabled = settings.hapticsEnabled) {
                 AnimatedBackground(Modifier.fillMaxSize()) {
-                    AppNavHost(startOnTimers = openTimers)
+                    AppNavHost(startOnTimers = openTimers, openTimerRequests = openTimerRequests)
                 }
             }
         }
     }
 
+    /** درخواست‌های باز کردن صفحه‌ی تایمر از نوتیفیکیشن، وقتی اپ از قبل باز است. */
+    private val openTimerRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_TIMERS, false)) openTimerRequests.tryEmit(Unit)
     }
 
     companion object {

@@ -7,6 +7,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -27,8 +30,13 @@ private const val DURATION = 380
 
 /** میزبان ناوبری با گذارهای نرم (لغزش در جهت راست‌چین + محوشدگی). */
 @Composable
-fun AppNavHost(startOnTimers: Boolean = false) {
+fun AppNavHost(startOnTimers: Boolean = false, openTimerRequests: Flow<Unit> = emptyFlow()) {
     val nav = rememberNavController()
+    LaunchedEffect(Unit) {
+        openTimerRequests.collect {
+            if (nav.currentDestination?.route !in listOf(Routes.SPLASH, Routes.TIMERS)) nav.navigate(Routes.TIMERS) { launchSingleTop = true }
+        }
+    }
     val back: () -> Unit = { nav.popBackStack() }
     NavHost(
         navController = nav,

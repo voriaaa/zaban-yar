@@ -124,3 +124,22 @@ fun WithArgs(vararg args: Pair<String, Any?>, content: @androidx.compose.runtime
     }
     CompositionLocalProvider(LocalViewModelStoreOwner provides owner, content = content)
 }
+
+class TimerScreensTest : ScreenshotTest() {
+    @org.junit.Test fun timers() {
+        requireScreenshots()
+        val t = app.container.timers
+        t.setDuration(com.zabanyar.app.timer.TimerKind.TASK, 50_000)
+        t.start(com.zabanyar.app.timer.TimerKind.CLASS)
+        t.start(com.zabanyar.app.timer.TimerKind.TASK)
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(14))
+        show { com.zabanyar.app.ui.timer.TimerScreen({}) }
+        snap("timers", 2000)
+    }
+
+    @org.junit.Test fun timersDark() {
+        requireScreenshots()
+        show(dark = true) { com.zabanyar.app.ui.timer.TimerScreen({}) }
+        snap("timers_dark", 1500)
+    }
+}
