@@ -48,7 +48,7 @@ fun Float.fa1(): String {
     return if (r < 0) "\u2066$out\u2069" else out
 }
 
-fun Float.percentFa(): String = "٪${roundToInt().fa()}"
+fun Float.percentFa(): String = "${roundToInt().fa()}٪"
 
 /** نمایش ثانیه به‌صورت «۰۱:۲۹:۵۹» یا «۲۹:۵۹». */
 fun formatDuration(totalSeconds: Long, fa: Boolean = true): String {

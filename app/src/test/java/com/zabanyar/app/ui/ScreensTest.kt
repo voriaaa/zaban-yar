@@ -4,6 +4,7 @@ import com.zabanyar.app.data.db.AttendanceStatus
 import com.zabanyar.app.ui.classroom.ClassScreen
 import com.zabanyar.app.ui.home.HomeScreen
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
 import org.junit.Test
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
@@ -141,5 +142,43 @@ class TimerScreensTest : ScreenshotTest() {
         requireScreenshots()
         show(dark = true) { com.zabanyar.app.ui.timer.TimerScreen({}) }
         snap("timers_dark", 1500)
+    }
+}
+
+class ExportTest : ScreenshotTest() {
+    @org.junit.Test fun exports() {
+        requireScreenshots()
+        val out = java.io.File(System.getProperty("screenshotDir")!!)
+        val repo = app.container.repository
+        val (termId, sessionId) = kotlinx.coroutines.runBlocking {
+            val id = repo.createClass("Evolve 5C", "", 0)
+            val ids = listOf("سارا احمدی", "Ali Rezaei", "مهسا کریمی", "امیرحسین نوری", "نگار موسوی").map { repo.addStudent(id, it, "") }
+            var last = 0L
+            repeat(5) { round ->
+                val s = repo.startSession(id); last = s
+                ids.forEachIndexed { i, sid -> repo.addScore(s, sid, (i + 1) * 5 + round * (i - 1) * 4); if (i == 2) repo.addScore(s, sid, -5) }
+                repo.setAttendance(s, ids[4], if (round % 2 == 1) AttendanceStatus.ABSENT else AttendanceStatus.LATE)
+                repo.endSession(s)
+            }
+            app.container.database.termDao().active(id)!!.id to last
+        }
+        kotlinx.coroutines.runBlocking {
+            val ex = app.container.exporter
+            val pages = mutableListOf<android.graphics.Bitmap>()
+            val w = com.zabanyar.app.export.PdfReportWriter(app, pages)
+            w.writeSession(repo.observeSessionReport(sessionId).first(), java.io.ByteArrayOutputStream())
+            w.writeTerm(repo.observeTermReport(termId).first(), java.io.ByteArrayOutputStream())
+            pages.forEachIndexed { i, b -> java.io.File(out, "pdf_page$i.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
+            listOf(
+                ex.exportSession(sessionId, com.zabanyar.app.export.ExportFormat.XLSX),
+                ex.exportTerm(termId, com.zabanyar.app.export.ExportFormat.XLSX),
+            ).forEach { it.copyTo(java.io.File(out, "export_" + it.name.replace(Regex("[^A-Za-z0-9.]"), "") ), overwrite = true) }
+            java.io.File(out, "backup.json").writeText(app.container.backup.exportJson())
+            // بازیابی و مقایسه
+            val json = app.container.backup.exportJson()
+            val res = app.container.backup.importJson(json)
+            org.junit.Assert.assertEquals(1, res.classes)
+            org.junit.Assert.assertEquals(5, res.sessions)
+        }
     }
 }
