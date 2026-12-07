@@ -35,7 +35,9 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
         release {
-            isMinifyEnabled = false
+            // R8: کوچک‌سازی و بهینه‌سازی (اجرای روان‌تر Compose)
+            isMinifyEnabled = true
+            isShrinkResources = true
             signingConfig = signingConfigs.getByName("debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
@@ -51,6 +53,19 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all { test ->
+                // مخزن دلخواه برای دانلود android-all توسط Robolectric (اختیاری)
+                (project.findProperty("robolectricRepo") as String?)?.let {
+                    test.systemProperty("robolectric.dependency.repo.url", it)
+                }
+                // اسکرین‌شات‌ها فقط وقتی ساخته می‌شوند که این ویژگی تنظیم شده باشد
+                (project.findProperty("screenshotDir") as String?)?.let { test.systemProperty("screenshotDir", it) }
+            }
+        }
     }
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -87,4 +102,11 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.junit)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.ui.test.junit4)
+    debugImplementation(libs.androidx.ui.test.manifest)
 }
