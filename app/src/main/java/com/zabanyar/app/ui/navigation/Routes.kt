@@ -12,6 +12,7 @@ object Routes {
     const val TIMERS = "timers"
     const val SETTINGS = "settings"
     const val ABOUT = "about"
+    const val SCHEDULE = "schedule"
 
     fun classRoute(id: Long) = "class/$id"
     fun student(id: Long) = "student/$id"

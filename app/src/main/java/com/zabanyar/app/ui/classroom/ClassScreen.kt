@@ -76,10 +76,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zabanyar.app.data.db.SessionEntity
 import com.zabanyar.app.data.db.StudentEntity
+import com.zabanyar.app.ui.components.AnimatedBar
 import com.zabanyar.app.ui.components.ConfettiOverlay
+import com.zabanyar.app.util.scheduleSummary
+import androidx.compose.material.icons.rounded.AccessTime
+import androidx.compose.material.icons.rounded.CoPresent
 import com.zabanyar.app.ui.components.ConfirmDialog
 import com.zabanyar.app.ui.components.EmptyState
 import com.zabanyar.app.ui.components.FormDialog
+import androidx.compose.ui.text.style.TextOverflow
 import com.zabanyar.app.ui.components.GradientButton
 import com.zabanyar.app.ui.components.GradientHeader
 import com.zabanyar.app.ui.components.HeaderBar
@@ -126,6 +131,9 @@ fun ClassScreen(
     var editStudent by remember { mutableStateOf<StudentEntity?>(null) }
     var deleteStudent by remember { mutableStateOf<StudentEntity?>(null) }
     var editClass by remember { mutableStateOf(false) }
+    var lectureFor by remember { mutableStateOf<StudentItem?>(null) }
+    val otherSlots by vm.otherSlots.collectAsStateWithLifecycle()
+    val defaultDuration by vm.defaultDuration.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         vm.events.collect { e ->
@@ -190,6 +198,7 @@ fun ClassScreen(
                     onPositive = { requestScore(item.student, true) },
                     onNegative = { requestScore(item.student, false) },
                     onAttendance = if (state.session != null) { s -> vm.setAttendance(item.student.id, s) } else null,
+                    onLecture = { lectureFor = item },
                     onOpen = { onOpenStudent(item.student.id) },
                     onEdit = { editStudent = item.student },
                     onDelete = { deleteStudent = item.student },
@@ -261,9 +270,19 @@ fun ClassScreen(
         )
     }
     if (editClass) state.cls?.let { c ->
-        FormDialog(
-            "ویرایش کلاس", "نام کلاس", c.name, "توضیحات", c.description, c.colorIndex,
-            onSubmit = { n, d, col -> vm.renameClass(n, d, col) }, onDismiss = { editClass = false },
+        ClassFormDialog(
+            "ویرایش کلاس", "ذخیره",
+            ClassForm(c.name, c.description, c.colorIndex, c.plannedSessions, state.slots),
+            defaultDuration, otherSlots,
+            onSubmit = vm::updateClass, onDismiss = { editClass = false },
+        )
+    }
+    lectureFor?.let { item ->
+        LectureDialog(
+            item.student.name, item.lecture,
+            onSave = { g, topic -> haptics.confirm(); vm.setLecture(item.student.id, g, topic) },
+            onDelete = { vm.deleteLecture(item.student.id) },
+            onDismiss = { lectureFor = null },
         )
     }
 }
@@ -303,6 +322,7 @@ private fun ClassHeader(
                     }
                 }
             }
+            TermProgress(state, onEditClass)
             Spacer(Modifier.height(6.dp))
             AnimatedContent(
                 state.session,
@@ -314,6 +334,49 @@ private fun ClassHeader(
             ) { session ->
                 if (session != null) OpenSessionPanel(session, state, onEnd) else IdlePanel(state.loading, onStart)
             }
+        }
+    }
+}
+
+/** نوار پیشرفت ترم: جلسات باقی‌مانده، برنامه‌ی هفتگی و تعداد لکچرها. */
+@Composable
+private fun TermProgress(state: ClassUiState, onEditClass: () -> Unit) {
+    if (state.loading || state.cls == null) return
+    val planned = state.plannedSessions
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 8.dp)) {
+        if (state.slots.isNotEmpty()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.AccessTime, null, tint = Color.White.copy(alpha = 0.8f), modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(scheduleSummary(state.slots), style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.height(6.dp))
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val remaining = state.remainingSessions
+            Text(
+                when {
+                    remaining == null -> "${state.termSessionCount.fa()} جلسه در این ترم · تعداد جلسات ترم رو مشخص کنید"
+                    remaining == 0 -> "جلسات ترم تموم شد 🎉 (${state.termSessionCount.fa()} از ${planned.fa()})"
+                    else -> "جلسه‌ی ${state.termSessionCount.fa()} از ${planned.fa()} · ${remaining.fa()} جلسه مانده"
+                },
+                style = MaterialTheme.typography.labelLarge, color = Color.White,
+                modifier = Modifier.weight(1f).then(if (remaining == null) Modifier.bounceClick(scaleDown = 0.98f, onClick = onEditClass) else Modifier),
+            )
+            if (state.students.isNotEmpty()) {
+                Row(
+                    Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.16f)).padding(horizontal = 8.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Rounded.CoPresent, null, tint = Gold, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("لکچر ${state.lectureCount.fa()}/${state.students.size.fa()}", style = MaterialTheme.typography.labelMedium, color = Color.White, maxLines = 1, softWrap = false)
+                }
+            }
+        }
+        if (planned > 0) {
+            Spacer(Modifier.height(6.dp))
+            AnimatedBar(state.termSessionCount / planned.toFloat(), Gold, Modifier.fillMaxWidth(), height = 6.dp)
         }
     }
 }

@@ -113,17 +113,7 @@ fun FormDialog(
                     Spacer(Modifier.height(14.dp))
                     Text("رنگ کارت", style = MaterialTheme.typography.labelLarge)
                     Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        ClassPalette.forEachIndexed { i, (a, b) ->
-                            Box(
-                                Modifier.size(34.dp).clip(CircleShape)
-                                    .background(Brush.linearGradient(listOf(a, b)))
-                                    .then(if (i == color) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), CircleShape) else Modifier)
-                                    .bounceClick { color = i },
-                                contentAlignment = Alignment.Center,
-                            ) { if (i == color) Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(18.dp)) }
-                        }
-                    }
+                    ColorPicker(color) { color = it }
                 }
             }
         },
@@ -134,4 +124,20 @@ fun FormDialog(
         shape = RoundedCornerShape(28.dp),
         modifier = Modifier.padding(8.dp),
     )
+}
+
+/** انتخاب‌گر رنگ کارت کلاس از پالت تم. */
+@Composable
+fun ColorPicker(selected: Int, onSelect: (Int) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        ClassPalette.forEachIndexed { i, (a, b) ->
+            Box(
+                Modifier.size(34.dp).clip(CircleShape)
+                    .background(Brush.linearGradient(listOf(a, b)))
+                    .then(if (i == selected) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), CircleShape) else Modifier)
+                    .bounceClick { onSelect(i) },
+                contentAlignment = Alignment.Center,
+            ) { if (i == selected) Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(18.dp)) }
+        }
+    }
 }

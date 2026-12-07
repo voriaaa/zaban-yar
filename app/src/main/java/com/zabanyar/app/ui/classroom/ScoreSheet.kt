@@ -49,7 +49,7 @@ import com.zabanyar.app.data.db.StudentEntity
 import com.zabanyar.app.ui.components.AnimatedCounter
 import com.zabanyar.app.ui.components.Avatar
 import com.zabanyar.app.ui.components.GradientButton
-import com.zabanyar.app.ui.components.Haptics
+import com.zabanyar.app.ui.components.RepeatIconButton
 import com.zabanyar.app.ui.components.bounceClick
 import com.zabanyar.app.ui.components.rememberHaptics
 import com.zabanyar.app.ui.theme.NegativeRose
@@ -131,11 +131,11 @@ fun ScoreSheet(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)).padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RepeatButton(Icons.Rounded.KeyboardArrowUp, "یکی بیشتر", accent, haptics) { custom = (custom + 1).coerceAtMost(999) }
+                RepeatIconButton(Icons.Rounded.KeyboardArrowUp, "یکی بیشتر", accent, haptics) { custom = (custom + 1).coerceAtMost(999) }
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                     AnimatedCounter(custom, style = MaterialTheme.typography.displaySmall, color = accent)
                 }
-                RepeatButton(Icons.Rounded.KeyboardArrowDown, "یکی کمتر", accent, haptics) { custom = (custom - 1).coerceAtLeast(1) }
+                RepeatIconButton(Icons.Rounded.KeyboardArrowDown, "یکی کمتر", accent, haptics) { custom = (custom - 1).coerceAtLeast(1) }
             }
             Spacer(Modifier.height(16.dp))
             GradientButton(
@@ -174,27 +174,4 @@ private fun SignToggle(positive: Boolean, onChange: (Boolean) -> Unit) {
             }
         }
     }
-}
-
-/** دکمه‌ی فلش که با نگه‌داشتن، عمل را با شتاب تکرار می‌کند. */
-@Composable
-private fun RepeatButton(icon: ImageVector, description: String, color: Color, haptics: Haptics, onStep: () -> Unit) {
-    val step by rememberUpdatedState(onStep)
-    val scope = rememberCoroutineScope()
-    Box(
-        Modifier.size(56.dp).clip(CircleShape).background(color.copy(alpha = 0.15f))
-            .pointerInput(Unit) {
-                detectTapGestures(onPress = {
-                    haptics.tick(); step()
-                    val job = scope.launch {
-                        delay(420)
-                        var d = 120L
-                        while (true) { step(); haptics.tick(); delay(d); d = (d * 0.88).toLong().coerceAtLeast(35) }
-                    }
-                    tryAwaitRelease()
-                    job.cancel()
-                })
-            },
-        contentAlignment = Alignment.Center,
-    ) { Icon(icon, description, tint = color, modifier = Modifier.size(32.dp)) }
 }
