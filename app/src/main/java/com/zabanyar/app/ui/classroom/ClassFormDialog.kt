@@ -101,6 +101,23 @@ fun ClassFormDialog(
     onSubmit: (ClassForm) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        ClassFormPanel(title, confirmText, initial, defaultDuration, otherSlots, onSubmit, onDismiss)
+    }
+}
+
+/** محتوای فرم کلاس (جدا از پنجره‌ی دیالوگ تا در تست‌ها هم قابل نمایش باشد). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ClassFormPanel(
+    title: String,
+    confirmText: String,
+    initial: ClassForm,
+    defaultDuration: Int,
+    otherSlots: List<OtherSlot>,
+    onSubmit: (ClassForm) -> Unit,
+    onDismiss: () -> Unit,
+) {
     var name by remember { mutableStateOf(initial.name) }
     var description by remember { mutableStateOf(initial.description) }
     var color by remember { mutableIntStateOf(initial.colorIndex) }
@@ -121,7 +138,7 @@ fun ClassFormDialog(
         slots.entries.sortedBy { it.key }.map { (d, v) -> ScheduleSlotEntity(classId = 0, dayOfWeek = d, startMinute = v.first, durationMinutes = v.second) },
     )
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    run {
         Surface(
             Modifier.fillMaxWidth(0.94f).heightIn(max = 760.dp).imePadding(),
             shape = RoundedCornerShape(28.dp),
@@ -259,7 +276,7 @@ private fun SlotRow(slot: ScheduleSlotEntity, conflict: OtherSlot?, accent: Colo
                 Icon(Icons.Rounded.WarningAmber, null, tint = NegativeRose, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
                 Text(
-                    "با «${conflict.className}» (${clockFa(conflict.slot.startMinute)}) هم‌زمان است",
+                    "با کلاس «\u2068${conflict.className}\u2069» ساعت ${clockFa(conflict.slot.startMinute)} هم‌زمان است",
                     style = MaterialTheme.typography.labelMedium, color = NegativeRose,
                 )
             }

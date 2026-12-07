@@ -102,8 +102,8 @@ fun ScheduleScreen(onBack: () -> Unit, onOpenClass: (Long) -> Unit) {
                 }
             }
         }
-        if (!state.loading && state.slots.isEmpty()) {
-            item(key = "empty") {
+        if (state.slots.isEmpty()) {
+            if (!state.loading) item(key = "empty") {
                 EmptyState(
                     Icons.Rounded.CalendarMonth, "هنوز برنامه‌ای ثبت نشده",
                     "از صفحه‌ی اصلی روی «⋮» هر کلاس بزنید و در «ویرایش»، روزها و ساعت کلاس را مشخص کنید",

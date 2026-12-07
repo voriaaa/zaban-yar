@@ -19,7 +19,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CoPresent
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Surface
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -46,6 +51,7 @@ import com.zabanyar.app.ui.components.bounceClick
 import com.zabanyar.app.ui.components.rememberHaptics
 import com.zabanyar.app.ui.theme.NegativeRose
 import com.zabanyar.app.util.Jalali
+import com.zabanyar.app.util.fa1
 
 /** رنگ هر گروه نمره‌ی لکچر. */
 fun LectureGrade.color(): Color = when (letter) {
@@ -109,19 +115,44 @@ fun LectureDialog(
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        LecturePanel(studentName, existing, onSave, onDelete, onDismiss)
+    }
+}
+
+/** محتوای دیالوگ لکچر (جدا از پنجره تا در تست‌ها هم قابل نمایش باشد). */
+@Composable
+fun LecturePanel(
+    studentName: String,
+    existing: LectureEntity?,
+    onSave: (LectureGrade, String) -> Unit,
+    onDelete: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     var grade by remember { mutableStateOf(existing?.grade) }
     var topic by remember { mutableStateOf(existing?.topic.orEmpty()) }
     val haptics = rememberHaptics()
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Rounded.CoPresent, null, tint = grade?.color() ?: MaterialTheme.colorScheme.primary) },
-        title = { Text("لکچر $studentName") },
-        text = {
-            Column {
+    run {
+        Surface(
+            Modifier.fillMaxWidth(0.92f).imePadding(),
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 6.dp,
+        ) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 8.dp)) {
+                Icon(
+                    Icons.Rounded.CoPresent, null, tint = grade?.color() ?: MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).size(26.dp),
+                )
+                Spacer(Modifier.height(10.dp))
+                Text("لکچر $studentName", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.align(Alignment.CenterHorizontally))
                 existing?.let {
-                    Text("ارائه شده در ${Jalali.format(it.presentedAt)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "ارائه شده در ${Jalali.format(it.presentedAt)}", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.CenterHorizontally),
+                    )
                 }
+                Spacer(Modifier.height(14.dp))
                 OutlinedTextField(
                     topic, { topic = it }, label = { Text("موضوع لکچر (اختیاری)") }, singleLine = true,
                     shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
@@ -142,23 +173,21 @@ fun LectureDialog(
                         }
                     }
                 }
-                grade?.let {
-                    Spacer(Modifier.height(10.dp))
-                    Text("${it.meaning()} · امتیاز ${it.points}", style = MaterialTheme.typography.bodySmall, color = it.color())
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    grade?.let { "${it.meaning()} · امتیاز ${it.points.fa1()}" } ?: "یک نمره انتخاب کنید",
+                    style = MaterialTheme.typography.bodySmall, color = grade?.color() ?: MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(6.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    if (existing != null) TextButton(onClick = { onDelete(); onDismiss() }) { Text("حذف", color = NegativeRose) }
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = onDismiss) { Text("انصراف") }
+                    TextButton(enabled = grade != null, onClick = { grade?.let { onSave(it, topic) }; onDismiss() }) { Text("ثبت نمره") }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(enabled = grade != null, onClick = { grade?.let { onSave(it, topic) }; onDismiss() }) { Text("ثبت نمره") }
-        },
-        dismissButton = {
-            Row {
-                if (existing != null) TextButton(onClick = { onDelete(); onDismiss() }) { Text("حذف", color = NegativeRose) }
-                TextButton(onClick = onDismiss) { Text("انصراف") }
-            }
-        },
-        shape = RoundedCornerShape(28.dp),
-    )
+        }
+    }
 }
 
 @Composable

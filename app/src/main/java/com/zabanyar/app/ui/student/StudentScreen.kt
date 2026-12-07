@@ -1,5 +1,17 @@
 package com.zabanyar.app.ui.student
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.rounded.CoPresent
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.zabanyar.app.ui.classroom.GradeText
+import com.zabanyar.app.ui.classroom.LectureDialog
+import com.zabanyar.app.ui.classroom.color
+import com.zabanyar.app.ui.classroom.meaning
+import com.zabanyar.app.ui.components.bounceClick
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -66,6 +78,10 @@ import com.zabanyar.app.util.signedFa
 fun StudentScreen(onBack: () -> Unit) {
     val vm = appViewModel { c, h -> StudentViewModel(h, c.repository) }
     val s by vm.state.collectAsStateWithLifecycle()
+    var editLecture by remember { mutableStateOf(false) }
+    if (editLecture) s.student?.let { st ->
+        LectureDialog(st.name, s.lecture, onSave = vm::setLecture, onDelete = vm::deleteLecture, onDismiss = { editLecture = false })
+    }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item(key = "header") {
             GradientHeader(Modifier.fillMaxWidth()) {
@@ -110,6 +126,9 @@ fun StudentScreen(onBack: () -> Unit) {
                     Icons.Rounded.Functions, Violet600, Modifier.weight(1f),
                 )
             }
+        }
+        item(key = "lecture") {
+            LectureCard(s, Modifier.padding(horizontal = 16.dp)) { editLecture = true }
         }
         item(key = "attendance") {
             GlassCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
@@ -180,5 +199,33 @@ private fun AttendanceCount(status: AttendanceStatus, count: Int) {
         Icon(l.icon, null, tint = l.color, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(4.dp))
         Text("${l.label} ${count.fa()}", style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+/** کارت لکچر ترم انتخاب‌شده. */
+@Composable
+private fun LectureCard(s: StudentUiState, modifier: Modifier, onEdit: () -> Unit) {
+    val l = s.lecture
+    val c = l?.grade?.color() ?: MaterialTheme.colorScheme.primary
+    GlassCard(modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).bounceClick(scaleDown = 0.98f, onClick = onEdit)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(c.copy(alpha = 0.15f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (l != null) GradeText(l.grade, c, MaterialTheme.typography.headlineSmall)
+                else Icon(Icons.Rounded.CoPresent, null, tint = c)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("لکچر ${s.selectedTerm?.name.orEmpty()}", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    if (l == null) "هنوز ارائه نداده؛ برای ثبت نمره بزنید"
+                    else "${l.grade.meaning()}${if (l.topic.isNotBlank()) " · \u2068${l.topic}\u2069" else ""} · ${Jalali.format(l.presentedAt)}",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(Icons.Rounded.Edit, "ثبت نمره‌ی لکچر", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }

@@ -74,6 +74,13 @@ data class TermReport(
 ) {
     /** تعداد شاگردانی که لکچر ارائه داده‌اند. */
     val lectureCount: Int get() = rows.count { it.lecture != null }
+
+    /** میانگین نمره‌ی لکچرهای کلاس (نزدیک‌ترین نمره‌ی حرفی). */
+    val averageLectureGrade: com.zabanyar.app.data.db.LectureGrade?
+        get() = com.zabanyar.app.domain.ReportCalculator.averageGrade(rows.mapNotNull { it.lecture?.grade })
+
+    /** جلسات باقی‌مانده تا پایان ترم؛ null اگر تعداد جلسات مشخص نشده باشد. */
+    val remainingSessions: Int? get() = if (plannedSessions > 0) (plannedSessions - sessions.size).coerceAtLeast(0) else null
     val first: TermRow? get() = rows.firstOrNull()?.takeIf { it.totals.net > 0 }
     val totalNet: Int get() = rows.sumOf { it.totals.net }
     val classAverage: Float get() = if (rows.isEmpty()) 0f else rows.map { it.totals.net }.average().toFloat()

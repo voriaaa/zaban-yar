@@ -299,13 +299,22 @@ class PdfReportWriter(
 
     // ───────────── گزارش ترم ─────────────
 
+    private fun gradeColor(g: com.zabanyar.app.data.db.LectureGrade): Int = when (g.letter) {
+        'A' -> GREEN
+        'B' -> INDIGO
+        'C', 'D' -> GOLD
+        else -> RED
+    }
+
     fun writeTerm(r: TermReport, out: OutputStream) {
         val title = "گزارش پایان ${r.term.name} — ${r.className}"
         val d = Doc(title)
         d.newPage()
         d.header(
             title,
-            "از ${Jalali.format(r.term.startedAt)}${r.term.endedAt?.let { " تا " + Jalali.format(it) } ?: " (ترم جاری)"} · ${r.sessions.size.fa()} جلسه · ${r.rows.size.fa()} شاگرد",
+            "از ${Jalali.format(r.term.startedAt)}${r.term.endedAt?.let { " تا " + Jalali.format(it) } ?: " (ترم جاری)"} · " +
+                (if (r.plannedSessions > 0) "${r.sessions.size.fa()} از ${r.plannedSessions.fa()} جلسه" else "${r.sessions.size.fa()} جلسه") +
+                " · ${r.rows.size.fa()} شاگرد · لکچر ${r.lectureCount.fa()} از ${r.rows.size.fa()}",
         )
         d.statBoxes(
             listOf(
@@ -330,7 +339,7 @@ class PdfReportWriter(
         d.table(
             listOf(
                 Col("رتبه", 0.6f), Col("نام شاگرد", 2.6f, center = false), Col("مثبت", 0.9f), Col("منفی", 0.9f),
-                Col("خالص", 0.9f), Col("میانگین", 0.9f), Col("حضور", 0.9f), Col("ح/ت/غ", 1.1f), Col("روند", 0.9f),
+                Col("خالص", 0.9f), Col("میانگین", 0.9f), Col("حضور", 0.9f), Col("ح/ت/غ", 1.1f), Col("روند", 0.9f), Col("لکچر", 0.8f),
             ),
             r.rows.map { row ->
                 listOf(
@@ -343,9 +352,30 @@ class PdfReportWriter(
                     row.attendance.percent.percentFa() to TEXT,
                     "${row.attendance.present.fa()}/${row.attendance.late.fa()}/${row.attendance.absent.fa()}" to MUTED,
                     row.slope.fa1() to if (row.slope >= 0) GREEN else RED,
+                    (row.lecture?.grade?.let { "\u2066${it.label}\u2069" } ?: "—") to (row.lecture?.grade?.let { gradeColor(it) } ?: MUTED),
                 )
             },
         )
+        r.averageLectureGrade?.let { avg ->
+            d.highlight(
+                "لکچرها",
+                "${r.lectureCount.fa()} از ${r.rows.size.fa()} شاگرد ارائه داده‌اند · میانگین نمره \u2066${avg.label}\u2069",
+                VIOLET,
+            )
+            val presented = r.rows.filter { it.lecture != null }.sortedByDescending { it.lecture!!.grade.points }
+            d.table(
+                listOf(Col("نمره", 0.8f), Col("نام شاگرد", 2.4f, center = false), Col("موضوع", 4f, center = false), Col("تاریخ", 1.4f)),
+                presented.map { row ->
+                    val l = row.lecture!!
+                    listOf(
+                        "\u2066${l.grade.label}\u2069" to gradeColor(l.grade),
+                        row.student.name to TEXT,
+                        l.topic.ifBlank { "—" } to TEXT,
+                        Jalali.format(l.presentedAt) to MUTED,
+                    )
+                },
+            )
+        }
         if (r.sessions.size >= 2 && r.rows.isNotEmpty()) {
             d.sectionTitle("نمودار پیشرفت هر شاگرد")
             val gap = 10f

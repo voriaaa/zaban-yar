@@ -104,3 +104,12 @@ Session 1──* Attendance (حضور)     ← (جلسه، شاگرد) → حا�
 6. تایمرها و Foreground Service
 7. خروجی Excel/PDF و بکاپ JSON
 8. درباره، تنظیمات، صیقل نهایی و README
+
+## به‌روزرسانی ۲ (دیتابیس نسخه‌ی ۲)
+
+- `classes.plannedSessions`: تعداد جلسات هر ترم (۰ = نامشخص) ← جلسات باقی‌مانده = برنامه‌ریزی‌شده − جلسات ترم فعال.
+- جدول `class_schedule` (classId، dayOfWeek ۰=شنبه…۶=جمعه، startMinute، durationMinutes): برنامه‌ی هفتگی و تقویم.
+- جدول `lectures` (termId + studentId، grade A+…F، topic، presentedAt): یک لکچر برای هر شاگرد در هر ترم.
+- مهاجرت خودکار Room از نسخه‌ی ۱ به ۲؛ داده‌های قبلی حفظ می‌شوند (تست `MigrationTest`).
+- فایل پشتیبان `formatVersion = 2` با فیلدهای `schedule` و `lectures`؛ فایل‌های قدیمی هم بازیابی می‌شوند.
+- صفحه‌ی جدید: `ui/schedule` (تقویم هفتگی). جمله‌ی روز: `ui/home/Greetings.kt`.

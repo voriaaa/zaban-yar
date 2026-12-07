@@ -115,4 +115,11 @@ object ReportCalculator {
         val second = y.takeLast(half).average()
         return (second - first).toFloat()
     }
+
+    /** میانگین نمره‌های لکچر بر اساس امتیاز عددی و گرد کردن به نزدیک‌ترین نمره‌ی حرفی. */
+    fun averageGrade(grades: List<com.zabanyar.app.data.db.LectureGrade>): com.zabanyar.app.data.db.LectureGrade? {
+        if (grades.isEmpty()) return null
+        val avg = grades.map { it.points }.average()
+        return com.zabanyar.app.data.db.LectureGrade.entries.minBy { kotlin.math.abs(it.points - avg) }
+    }
 }
