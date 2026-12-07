@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.zabanyar.app.ui.theme.Indigo600
 import com.zabanyar.app.ui.theme.LocalIsDark
@@ -44,10 +45,9 @@ fun AnimatedBackground(modifier: Modifier = Modifier, content: @Composable BoxSc
     val base = if (dark) listOf(Navy950, Color(0xFF0D1340)) else listOf(Color(0xFFF7F5FF), Color(0xFFEEEAFE))
     val orbA = if (dark) Violet600.copy(alpha = 0.22f) else Violet500.copy(alpha = 0.13f)
     val orbB = if (dark) Indigo600.copy(alpha = 0.20f) else Indigo600.copy(alpha = 0.10f)
-    Box(
-        modifier
-            .background(Brush.verticalGradient(base))
-            .drawBehind {
+    Box(modifier.background(Brush.verticalGradient(base))) {
+        // لایه‌ی جدا: رسم مجدد گوی‌ها باعث رسم مجدد محتوای صفحه نمی‌شود
+        Box(Modifier.matchParentSize().graphicsLayer().drawBehind {
                 val w = size.width
                 val h = size.height
                 val r = w * 0.75f
@@ -55,9 +55,9 @@ fun AnimatedBackground(modifier: Modifier = Modifier, content: @Composable BoxSc
                 val c2 = Offset(w * (0.9f + 0.1f * sin(phase * 2)), h * (0.75f + 0.06f * cos(phase)))
                 drawCircle(Brush.radialGradient(listOf(orbA, Color.Transparent), c1, r), r, c1)
                 drawCircle(Brush.radialGradient(listOf(orbB, Color.Transparent), c2, r), r, c2)
-            },
-        content = content,
-    )
+            })
+        content()
+    }
 }
 
 /** گرادیان متحرک سرمه‌ای ← بنفش برای هدرها. */
@@ -86,10 +86,8 @@ fun Modifier.animatedHeaderGradient(): Modifier {
 /** هدر گرادیانی با گوشه‌های پایینی گرد. */
 @Composable
 fun GradientHeader(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    Box(
-        modifier
-            .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
-            .animatedHeaderGradient(),
-        content = content,
-    )
+    Box(modifier.clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))) {
+        Box(Modifier.matchParentSize().graphicsLayer().animatedHeaderGradient())
+        content()
+    }
 }

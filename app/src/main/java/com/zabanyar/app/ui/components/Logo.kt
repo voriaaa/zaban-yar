@@ -33,13 +33,13 @@ import com.zabanyar.app.ui.theme.Violet600
 /** لوگوی زبان‌یار: کاشی گرادیانی با هاله‌ی تپنده. */
 @Composable
 fun AppLogo(size: Dp, modifier: Modifier = Modifier, glow: Boolean = true) {
-    val t = rememberInfiniteTransition(label = "logo")
-    val pulse by t.animateFloat(0.85f, 1.15f, infiniteRepeatable(tween(1600, easing = LinearEasing), RepeatMode.Reverse), label = "pulse")
+    val pulse = if (glow) rememberInfiniteTransition(label = "logo")
+        .animateFloat(0.85f, 1.15f, infiniteRepeatable(tween(1600, easing = LinearEasing), RepeatMode.Reverse), label = "pulse") else null
     val shape = RoundedCornerShape(size * 0.3f)
     Box(modifier.size(size * 1.5f), contentAlignment = Alignment.Center) {
-        if (glow) {
+        if (pulse != null) {
             Box(Modifier.fillMaxSize().drawBehind {
-                val r = this.size.minDimension / 2 * pulse
+                val r = this.size.minDimension / 2 * pulse.value
                 drawCircle(Brush.radialGradient(listOf(Violet500.copy(alpha = 0.55f), Color.Transparent), center, r), r)
             })
         }

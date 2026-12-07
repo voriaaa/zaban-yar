@@ -167,9 +167,9 @@ private fun TimerCard(
     onExtra: () -> Unit,
     footer: @Composable () -> Unit = {},
 ) {
-    val pulse = rememberInfiniteTransition(label = "pulse")
-    val p by pulse.animateFloat(1f, 1.04f, infiniteRepeatable(tween(600, easing = LinearEasing), RepeatMode.Reverse), label = "p")
     val urgent = (t.lastMinute && t.running) || t.finished
+    // پالس فقط در دقیقه‌ی آخر/پایان فعال است
+    val pulse = if (urgent) rememberInfiniteTransition(label = "pulse").animateFloat(1f, 1.04f, infiniteRepeatable(tween(600, easing = LinearEasing), RepeatMode.Reverse), label = "p") else null
     val colors = ringColors(t)
     GlassCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp), contentPadding = 18.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -192,7 +192,7 @@ private fun TimerCard(
             ProgressRing(
                 t.fraction, size = ringSize, stroke = 14.dp, colors = colors,
                 trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f), running = t.running,
-                modifier = Modifier.graphicsLayer { if (urgent) { scaleX = p; scaleY = p } },
+                modifier = Modifier.graphicsLayer { pulse?.let { scaleX = it.value; scaleY = it.value } },
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     AnimatedContent(t.finished, transitionSpec = { (scaleIn() + fadeIn()).togetherWith(scaleOut() + fadeOut()) }, label = "done") { done ->

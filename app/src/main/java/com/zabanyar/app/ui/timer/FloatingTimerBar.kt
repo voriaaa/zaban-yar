@@ -76,14 +76,14 @@ fun FloatingTimerBar(onOpen: () -> Unit, modifier: Modifier = Modifier) {
 
 @Composable
 private fun MiniTimer(t: TimerState, label: String, modifier: Modifier, onToggle: () -> Unit) {
-    val pulse = rememberInfiniteTransition(label = "pulse")
-    val p by pulse.animateFloat(1f, 1.08f, infiniteRepeatable(tween(500, easing = LinearEasing), RepeatMode.Reverse), label = "p")
     val urgent = t.lastMinute && t.running || t.finished
+    // پالس فقط در دقیقه‌ی آخر/پایان فعال است
+    val pulse = if (urgent) rememberInfiniteTransition(label = "pulse").animateFloat(1f, 1.08f, infiniteRepeatable(tween(500, easing = LinearEasing), RepeatMode.Reverse), label = "p") else null
     Row(modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         ProgressRing(
             t.fraction, size = 42.dp, stroke = 4.dp, colors = ringColors(t),
             trackColor = Color.White.copy(alpha = 0.12f), running = t.running,
-            modifier = Modifier.graphicsLayer { if (urgent) { scaleX = p; scaleY = p } },
+            modifier = Modifier.graphicsLayer { pulse?.let { scaleX = it.value; scaleY = it.value } },
         ) {
             Box(
                 Modifier.size(28.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)).bounceClick(onClick = onToggle),
