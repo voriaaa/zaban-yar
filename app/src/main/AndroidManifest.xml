@@ -6,7 +6,13 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- WakeLock فقط چند ثانیه هنگام پخش هشدار پایان تایمر -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- آلارم دقیق برای هشدار دقیقه‌ی آخر و پایان تایمر (به جای بیدار نگه‌داشتن دائمی گوشی) -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
     <application
         android:name=".ZabanYarApp"
         android:allowBackup="true"
@@ -44,5 +50,8 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Classroom countdown timers that must keep running while the screen is locked" />
         </service>
+        <receiver
+            android:name=".timer.TimerAlarmReceiver"
+            android:exported="false" />
     </application>
 </manifest>

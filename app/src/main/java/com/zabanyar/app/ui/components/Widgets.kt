@@ -135,11 +135,11 @@ fun GradientButton(
 /** حالت خالی با آیکون شناور. */
 @Composable
 fun EmptyState(icon: ImageVector, title: String, subtitle: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
-    val t = rememberInfiniteTransition(label = "float")
-    val dy by t.animateFloat(-6f, 6f, infiniteRepeatable(tween(1800, easing = LinearEasing), RepeatMode.Reverse), label = "dy")
+    val motion = LocalDecorativeMotion.current
+    val float = rememberSlowPhase(3600, fps = 15)
     Column(modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            Modifier.graphicsLayer { translationY = dy * density }
+            Modifier.graphicsLayer { translationY = (if (motion) lerpF(-6f, 6f, pingPong(float.value)) else 0f) * density }
                 .size(96.dp).clip(CircleShape)
                 .background(Brush.linearGradient(listOf(Violet500.copy(alpha = 0.25f), Indigo600.copy(alpha = 0.12f)))),
             contentAlignment = Alignment.Center,

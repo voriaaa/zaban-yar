@@ -1,5 +1,8 @@
 package com.zabanyar.app.ui.timer
 
+import com.zabanyar.app.ui.components.rememberSlowPhase
+import com.zabanyar.app.ui.components.pingPong
+import com.zabanyar.app.ui.components.lerpF
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -78,12 +81,12 @@ fun FloatingTimerBar(onOpen: () -> Unit, modifier: Modifier = Modifier) {
 private fun MiniTimer(t: TimerState, label: String, modifier: Modifier, onToggle: () -> Unit) {
     val urgent = t.lastMinute && t.running || t.finished
     // پالس فقط در دقیقه‌ی آخر/پایان فعال است
-    val pulse = if (urgent) rememberInfiniteTransition(label = "pulse").animateFloat(1f, 1.08f, infiniteRepeatable(tween(500, easing = LinearEasing), RepeatMode.Reverse), label = "p") else null
+    val pulse = if (urgent) rememberSlowPhase(1000, fps = 20) else null
     Row(modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         ProgressRing(
             t.fraction, size = 42.dp, stroke = 4.dp, colors = ringColors(t),
             trackColor = Color.White.copy(alpha = 0.12f), running = t.running,
-            modifier = Modifier.graphicsLayer { pulse?.let { scaleX = it.value; scaleY = it.value } },
+            modifier = Modifier.graphicsLayer { pulse?.let { val s = lerpF(1f, 1.08f, pingPong(it.value)); scaleX = s; scaleY = s } },
         ) {
             Box(
                 Modifier.size(28.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)).bounceClick(onClick = onToggle),

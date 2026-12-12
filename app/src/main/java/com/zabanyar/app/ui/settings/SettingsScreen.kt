@@ -1,5 +1,6 @@
 package com.zabanyar.app.ui.settings
 
+import androidx.compose.material.icons.rounded.BatterySaver
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -127,6 +128,15 @@ fun SettingsScreen(onBack: () -> Unit) {
             ToggleRow(Icons.Rounded.VolumeUp, "صدای هشدار تایمر", "بوق دقیقه‌ی آخر و زنگ پایان", s.soundEnabled, vm::setSound)
             ToggleRow(Icons.Rounded.Vibration, "لرزش هشدار تایمر", "لرزش در دقیقه‌ی آخر و پایان", s.vibrationEnabled, vm::setVibration)
             ToggleRow(Icons.Rounded.TouchApp, "بازخورد لمسی دکمه‌ها", "لرزش بسیار کوتاه هنگام لمس", s.hapticsEnabled, vm::setHaptics)
+        }
+
+        SectionTitle("باتری")
+        GlassCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp), contentPadding = 6.dp) {
+            ToggleRow(
+                Icons.Rounded.BatterySaver, "حالت کم‌مصرف",
+                "انیمیشن‌های تزئینی ثابت می‌شوند؛ با روشن بودن صرفه‌جویی باتری گوشی خودکار فعال است",
+                s.lowPowerMode, vm::setLowPower,
+            )
         }
 
         SectionTitle("پشتیبان‌گیری و بازیابی")

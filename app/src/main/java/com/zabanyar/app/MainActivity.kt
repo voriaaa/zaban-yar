@@ -1,5 +1,10 @@
 package com.zabanyar.app
 
+import com.zabanyar.app.ui.components.systemAnimationsOff
+import com.zabanyar.app.ui.components.rememberSystemPowerSave
+import com.zabanyar.app.ui.components.LocalDecorativeMotion
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.CompositionLocalProvider
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -25,12 +30,28 @@ class MainActivity : ComponentActivity() {
         val openTimers = intent?.getBooleanExtra(EXTRA_OPEN_TIMERS, false) == true
         setContent {
             val settings by appContainer.settings.settings.collectAsStateWithLifecycle(AppSettings())
+            val powerSave = rememberSystemPowerSave()
+            val animationsOff = remember { systemAnimationsOff(this) }
+            val decorativeMotion = !settings.lowPowerMode && !powerSave && !animationsOff
             ZabanYarTheme(themeMode = settings.themeMode, hapticsEnabled = settings.hapticsEnabled) {
-                AnimatedBackground(Modifier.fillMaxSize()) {
-                    AppNavHost(startOnTimers = openTimers, openTimerRequests = openTimerRequests)
+                CompositionLocalProvider(LocalDecorativeMotion provides decorativeMotion) {
+                    AnimatedBackground(Modifier.fillMaxSize()) {
+                        AppNavHost(startOnTimers = openTimers, openTimerRequests = openTimerRequests)
+                    }
                 }
             }
         }
+    }
+
+    // شمارش روان تایمر فقط وقتی اپ روی صفحه است؛ در پس‌زمینه آلارم‌ها کار را انجام می‌دهند
+    override fun onStart() {
+        super.onStart()
+        appContainer.timers.setUiVisible(true)
+    }
+
+    override fun onStop() {
+        appContainer.timers.setUiVisible(false)
+        super.onStop()
     }
 
     /** درخواست‌های باز کردن صفحه‌ی تایمر از نوتیفیکیشن، وقتی اپ از قبل باز است. */

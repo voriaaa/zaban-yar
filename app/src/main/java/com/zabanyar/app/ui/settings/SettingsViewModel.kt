@@ -34,6 +34,7 @@ class SettingsViewModel(
     fun setSound(on: Boolean) = viewModelScope.launch { settingsRepo.setSound(on) }
     fun setVibration(on: Boolean) = viewModelScope.launch { settingsRepo.setVibration(on) }
     fun setHaptics(on: Boolean) = viewModelScope.launch { settingsRepo.setHaptics(on) }
+    fun setLowPower(on: Boolean) = viewModelScope.launch { settingsRepo.setLowPower(on) }
 
     /** نام پیشنهادی فایل پشتیبان با تاریخ شمسی. */
     fun backupFileName(): String = "zabanyar-backup-${Jalali.formatShort(System.currentTimeMillis()).replace('/', '-')}.json"

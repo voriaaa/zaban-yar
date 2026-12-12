@@ -88,8 +88,9 @@ private fun PodiumColumn(e: PodiumEntry, place: Int, modifier: Modifier) {
         delay(600L + (2 - place) * 260L)
         pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow))
     }
-    val shine = rememberInfiniteTransition(label = "crown")
-    val glow by shine.animateFloat(0.6f, 1f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse), label = "glow")
+    val motion = LocalDecorativeMotion.current
+    val shine = rememberSlowPhase(1800, fps = 15)
+    val glow = if (motion) lerpF(0.6f, 1f, pingPong(shine.value)) else 1f
 
     Column(modifier.padding(horizontal = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(

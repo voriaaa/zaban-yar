@@ -18,8 +18,13 @@ import kotlinx.coroutines.launch
 
 /**
  * منطق دو تایمر هم‌زمان (singleton در سطح اپ).
- * شمارش در همین کلاس انجام می‌شود و [TimerService] با نگه‌داشتن فرایند در پیش‌زمینه
- * و WakeLock تضمین می‌کند با بستن صفحه یا قفل گوشی متوقف نشود.
+ *
+ * صرفه‌جویی در باتری:
+ * - زمان باقی‌مانده همیشه از روی `endAtElapsed` محاسبه می‌شود؛ پس لازم نیست مداوم شمرد.
+ * - شمارش ۲۰۰ میلی‌ثانیه‌ای فقط وقتی اپ روی صفحه است انجام می‌شود ([setUiVisible]).
+ * - هشدار دقیقه‌ی آخر و پایان با [TimerAlarms] (AlarmManager) زمان‌بندی می‌شوند؛
+ *   هیچ WakeLock دائمی‌ای نگه داشته نمی‌شود.
+ * - [TimerService] فقط نوتیفیکیشن را نشان می‌دهد و شمارش معکوس آن را خود سیستم انجام می‌دهد.
  */
 class TimerController(
     private val context: Context,
@@ -27,6 +32,8 @@ class TimerController(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val alerts = TimerAlerts(context)
+    private val alarms = TimerAlarms(context)
+    private var uiVisible = false
     private var settings = AppSettings()
 
     private val _state = MutableStateFlow(
@@ -67,7 +74,7 @@ class TimerController(
         val t = _state.value[kind]
         if (!t.running) return
         update(kind) { it.copy(running = false, remainingMs = (it.endAtElapsed - SystemClock.elapsedRealtime()).coerceAtLeast(0)) }
-        TimerService.sync(context, _state.value)
+        syncExternal()
     }
 
     fun toggle(kind: TimerKind) = if (_state.value[kind].running) pause(kind) else start(kind)
@@ -75,13 +82,13 @@ class TimerController(
     fun reset(kind: TimerKind) {
         update(kind) { TimerState(kind, it.totalMs) }
         if (!_state.value.anyRunning) alerts.stop()
-        TimerService.sync(context, _state.value)
+        syncExternal()
     }
 
     /** تنظیم مدت تایمر؛ تایمر ریست می‌شود. */
     fun setDuration(kind: TimerKind, ms: Long, autoStart: Boolean = false) {
         update(kind) { TimerState(kind, ms.coerceIn(1_000L, 12 * 3_600_000L)) }
-        if (autoStart) start(kind) else TimerService.sync(context, _state.value)
+        if (autoStart) start(kind) else syncExternal()
     }
 
     /** اضافه‌کردن زمان به تایمر (مثلاً +۱ دقیقه). */
@@ -90,6 +97,35 @@ class TimerController(
             if (t.running) t.copy(endAtElapsed = t.endAtElapsed + ms, totalMs = t.totalMs + ms, warned = false)
             else t.copy(remainingMs = t.remainingMs + ms, totalMs = maxOf(t.totalMs, t.remainingMs + ms), finished = false, warned = false)
         }
+        syncExternal()
+    }
+
+    /**
+     * اپ روی صفحه آمد یا از آن رفت (از MainActivity). شمارش پیوسته فقط برای نمایش روان
+     * روی صفحه لازم است؛ در پس‌زمینه آلارم‌ها رویدادها را مدیریت می‌کنند.
+     */
+    fun setUiVisible(visible: Boolean) {
+        uiVisible = visible
+        if (visible) {
+            tick()
+            if (_state.value.anyRunning) ensureTicker()
+        } else {
+            ticker?.cancel()
+            ticker = null
+        }
+    }
+
+    /** آلارم سیستم رسید (هشدار دقیقه‌ی آخر یا پایان). */
+    fun onAlarm() {
+        tick()
+        // اگر آلارم کمی زودتر رسیده و رویدادی رخ نداده، رویداد بعدی دوباره زمان‌بندی شود
+        alarms.sync(_state.value)
+    }
+
+    /** همگام‌سازی نوتیفیکیشن و آلارم‌ها با وضعیت فعلی. */
+    private fun syncExternal() {
+        TimerService.sync(context, _state.value)
+        alarms.sync(_state.value)
     }
 
     fun stopAlert() = alerts.stop()
@@ -99,8 +135,8 @@ class TimerController(
     }
 
     private fun ensureTicker() {
-        TimerService.sync(context, _state.value)
-        if (ticker?.isActive == true) return
+        syncExternal()
+        if (!uiVisible || ticker?.isActive == true) return
         ticker = scope.launch {
             while (isActive) {
                 tick()
@@ -112,6 +148,7 @@ class TimerController(
 
     private fun tick() {
         val now = SystemClock.elapsedRealtime()
+        var event = false
         TimerKind.entries.forEach { kind ->
             val t = _state.value[kind]
             if (!t.running) return@forEach
@@ -120,13 +157,15 @@ class TimerController(
             if (!t.warned && rem in 1..60_000 && t.totalMs > 60_000) {
                 next = next.copy(warned = true)
                 alerts.lastMinute(kind)
+                event = true
             }
             if (rem <= 0) {
                 next = next.copy(running = false, finished = true, remainingMs = 0)
                 alerts.finished(kind)
+                event = true
             }
             update(kind) { next }
         }
-        if (!_state.value.anyRunning) TimerService.sync(context, _state.value)
+        if (event) syncExternal()
     }
 }

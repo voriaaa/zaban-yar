@@ -43,11 +43,8 @@ fun ProgressRing(
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val animated by animateFloatAsState(progress.coerceIn(0f, 1f), tween(450, easing = LinearEasing), label = "ring")
-    // انیمیشن بی‌نهایت فقط وقتی تایمر در حال اجراست ساخته می‌شود (صرفه‌جویی در فریم و باتری)
-    val spinState = if (running) {
-        rememberInfiniteTransition(label = "ringGlow")
-            .animateFloat(0f, 360f, infiniteRepeatable(tween(3000, easing = LinearEasing)), label = "spin")
-    } else null
+    // هاله‌ی چرخان فقط وقتی تایمر در حال اجراست، با نرخ کم (صرفه‌جویی در فریم و باتری)
+    val spinState = if (running && LocalDecorativeMotion.current) rememberSlowPhase(3000, fps = 15) else null
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val sw = stroke.toPx()
@@ -57,7 +54,7 @@ fun ProgressRing(
             drawArc(trackColor, 0f, 360f, false, topLeft, arcSize, style = Stroke(sw))
             if (spinState != null) {
                 // هاله‌ی چرخان کم‌رنگ دور حلقه
-                rotate(spinState.value) {
+                rotate(spinState.value * 360f) {
                     drawArc(
                         Brush.sweepGradient(listOf(Color.Transparent, colors.last().copy(alpha = 0.35f), Color.Transparent)),
                         0f, 360f, false, topLeft, arcSize, style = Stroke(sw * 0.6f),

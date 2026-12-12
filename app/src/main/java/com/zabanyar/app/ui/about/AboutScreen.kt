@@ -1,5 +1,8 @@
 package com.zabanyar.app.ui.about
 
+import com.zabanyar.app.ui.components.rememberSlowPhase
+import com.zabanyar.app.ui.components.pingPong
+import com.zabanyar.app.ui.components.lerpF
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -177,8 +180,8 @@ fun AboutScreen(onBack: () -> Unit) {
 /** متن با گرادیان طلایی و نوار نوری که پیوسته از رویش عبور می‌کند. */
 @Composable
 private fun ShimmerText(text: String, modifier: Modifier, style: TextStyle) {
-    val t = rememberInfiniteTransition(label = "shimmer")
-    val x by t.animateFloat(-1f, 2f, infiniteRepeatable(tween(2600, easing = LinearEasing)), label = "x")
+    val shimmer by rememberSlowPhase(2600, fps = 20)
+    val x = lerpF(-1f, 2f, shimmer)
     Text(
         text,
         modifier = modifier.drawWithContent { drawContent() },
@@ -194,10 +197,12 @@ private fun ShimmerText(text: String, modifier: Modifier, style: TextStyle) {
 
 @Composable
 private fun HeartButton(alpha: Float, onClick: () -> Unit) {
-    val t = rememberInfiniteTransition(label = "heart")
-    val beat by t.animateFloat(1f, 1.14f, infiniteRepeatable(tween(650, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "beat")
+    val beatPhase = rememberSlowPhase(1300, fps = 20)
     Box(
-        Modifier.graphicsLayer { this.alpha = alpha; scaleX = beat; scaleY = beat }
+        Modifier.graphicsLayer {
+            val beat = lerpF(1f, 1.14f, FastOutSlowInEasing.transform(pingPong(beatPhase.value)))
+            this.alpha = alpha; scaleX = beat; scaleY = beat
+        }
             .size(64.dp).clip(CircleShape)
             .background(Brush.radialGradient(listOf(Color(0xFFFB7185), Color(0xFFE11D48))))
             .bounceClick(haptic = false, onClick = onClick),
@@ -212,9 +217,9 @@ private fun Sparkles(modifier: Modifier) {
         val r = kotlin.random.Random(7)
         List(40) { Triple(r.nextFloat(), r.nextFloat(), r.nextFloat() * 6.28f) }
     }
-    val t = rememberInfiniteTransition(label = "stars")
-    val phase by t.animateFloat(0f, 6.28f, infiniteRepeatable(tween(4000, easing = LinearEasing)), label = "phase")
+    val cycle = rememberSlowPhase(4000)
     Canvas(modifier) {
+        val phase = cycle.value * 6.28f
         stars.forEachIndexed { i, (sx, sy, off) ->
             val a = (0.25f + 0.75f * ((sin(phase + off) + 1) / 2))
             val r = if (i % 5 == 0) 2.6f else 1.5f

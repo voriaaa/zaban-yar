@@ -25,6 +25,8 @@ data class AppSettings(
     val hapticsEnabled: Boolean = true,
     /** کنفتی برای امتیاز مثبت بزرگ (≥ این مقدار). */
     val confettiThreshold: Int = 20,
+    /** حالت کم‌مصرف: انیمیشن‌های تزئینی ثابت می‌شوند. */
+    val lowPowerMode: Boolean = false,
 )
 
 /** مخزن تنظیمات مبتنی بر DataStore. */
@@ -36,6 +38,7 @@ class SettingsRepository(private val context: Context) {
         val sound = booleanPreferencesKey("sound")
         val vibration = booleanPreferencesKey("vibration")
         val haptics = booleanPreferencesKey("haptics")
+        val lowPower = booleanPreferencesKey("low_power")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -46,6 +49,7 @@ class SettingsRepository(private val context: Context) {
             soundEnabled = p[Keys.sound] ?: true,
             vibrationEnabled = p[Keys.vibration] ?: true,
             hapticsEnabled = p[Keys.haptics] ?: true,
+            lowPowerMode = p[Keys.lowPower] ?: false,
         )
     }
 
@@ -55,4 +59,5 @@ class SettingsRepository(private val context: Context) {
     suspend fun setSound(on: Boolean) = context.dataStore.edit { it[Keys.sound] = on }
     suspend fun setVibration(on: Boolean) = context.dataStore.edit { it[Keys.vibration] = on }
     suspend fun setHaptics(on: Boolean) = context.dataStore.edit { it[Keys.haptics] = on }
+    suspend fun setLowPower(on: Boolean) = context.dataStore.edit { it[Keys.lowPower] = on }
 }

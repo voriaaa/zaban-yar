@@ -1,5 +1,8 @@
 package com.zabanyar.app.ui.timer
 
+import com.zabanyar.app.ui.components.rememberSlowPhase
+import com.zabanyar.app.ui.components.pingPong
+import com.zabanyar.app.ui.components.lerpF
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -169,7 +172,7 @@ private fun TimerCard(
 ) {
     val urgent = (t.lastMinute && t.running) || t.finished
     // پالس فقط در دقیقه‌ی آخر/پایان فعال است
-    val pulse = if (urgent) rememberInfiniteTransition(label = "pulse").animateFloat(1f, 1.04f, infiniteRepeatable(tween(600, easing = LinearEasing), RepeatMode.Reverse), label = "p") else null
+    val pulse = if (urgent) rememberSlowPhase(1200, fps = 20) else null
     val colors = ringColors(t)
     GlassCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp), contentPadding = 18.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -192,7 +195,7 @@ private fun TimerCard(
             ProgressRing(
                 t.fraction, size = ringSize, stroke = 14.dp, colors = colors,
                 trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f), running = t.running,
-                modifier = Modifier.graphicsLayer { pulse?.let { scaleX = it.value; scaleY = it.value } },
+                modifier = Modifier.graphicsLayer { pulse?.let { val s = lerpF(1f, 1.04f, pingPong(it.value)); scaleX = s; scaleY = s } },
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     AnimatedContent(t.finished, transitionSpec = { (scaleIn() + fadeIn()).togetherWith(scaleOut() + fadeOut()) }, label = "done") { done ->

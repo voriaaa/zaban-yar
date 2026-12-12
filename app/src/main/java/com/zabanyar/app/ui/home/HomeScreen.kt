@@ -1,5 +1,9 @@
 package com.zabanyar.app.ui.home
 
+import com.zabanyar.app.ui.components.rememberSlowPhase
+import com.zabanyar.app.ui.components.pingPong
+import com.zabanyar.app.ui.components.lerpF
+import com.zabanyar.app.ui.components.LocalDecorativeMotion
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -272,14 +276,14 @@ private fun ClassCard(c: ClassSummary, slots: List<ScheduleSlotEntity>, modifier
 @Composable
 fun LiveBadge(text: String = "در جریان", onDark: Boolean = false) {
     val color = if (onDark) Color(0xFF6EE7B7) else PositiveGreen
-    val t = rememberInfiniteTransition(label = "live")
-    val a by t.animateFloat(0.3f, 1f, infiniteRepeatable(tween(800, easing = LinearEasing), RepeatMode.Reverse), label = "a")
+    val motion = LocalDecorativeMotion.current
+    val pulse = rememberSlowPhase(1600)
     Row(
         Modifier.clip(CircleShape).background(if (onDark) Color.Black.copy(alpha = 0.18f) else color.copy(alpha = 0.15f))
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(7.dp).graphicsLayer { alpha = a }.clip(CircleShape).background(color))
+        Box(Modifier.size(7.dp).graphicsLayer { alpha = if (motion) lerpF(0.3f, 1f, pingPong(pulse.value)) else 1f }.clip(CircleShape).background(color))
         Spacer(Modifier.width(5.dp))
         Text(text, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1, softWrap = false)
     }
