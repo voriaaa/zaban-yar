@@ -12,7 +12,7 @@
 | پایگاه داده | Room (آفلاین) |
 | تنظیمات | DataStore Preferences |
 | JSON | kotlinx.serialization |
-| تایمر | Foreground Service + Notification + WakeLock |
+| تایمر | Foreground Service + Notification (Chronometer) + AlarmManager |
 | خروجی | XLSX دست‌ساز (بدون وابستگی سنگین) و PDF با `PdfDocument` |
 | minSdk / targetSdk | 26 / 35 |
 | package | `com.zabanyar.app` |
@@ -113,3 +113,10 @@ Session 1──* Attendance (حضور)     ← (جلسه، شاگرد) → حا�
 - مهاجرت خودکار Room از نسخه‌ی ۱ به ۲؛ داده‌های قبلی حفظ می‌شوند (تست `MigrationTest`).
 - فایل پشتیبان `formatVersion = 2` با فیلدهای `schedule` و `lectures`؛ فایل‌های قدیمی هم بازیابی می‌شوند.
 - صفحه‌ی جدید: `ui/schedule` (تقویم هفتگی). جمله‌ی روز: `ui/home/Greetings.kt`.
+
+## به‌روزرسانی ۳ (مصرف باتری)
+
+- حذف WakeLock دائمی: هشدار دقیقه‌ی آخر و پایان با `TimerAlarms` (آلارم دقیق `ELAPSED_REALTIME_WAKEUP`)؛ فقط هنگام هشدار WakeLock ده‌ثانیه‌ای.
+- شمارش ۲۰۰ میلی‌ثانیه‌ای فقط وقتی اپ روی صفحه است (`TimerController.setUiVisible`).
+- نوتیفیکیشن با `Chronometer` شمارش معکوس را خودش انجام می‌دهد و فقط با تغییر وضعیت به‌روز می‌شود.
+- انیمیشن‌های تزئینی با `rememberSlowPhase` (۱۲ تا ۲۰ فریم) و `LocalDecorativeMotion`؛ «حالت کم‌مصرف»، صرفه‌جویی باتری گوشی یا خاموش بودن انیمیشن‌های سیستم آن‌ها را ثابت می‌کند.
